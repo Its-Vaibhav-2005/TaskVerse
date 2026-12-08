@@ -39,6 +39,13 @@ class BackupJournal {
           h.color >= habitColors.length ||
           h.icon < 0 ||
           h.icon >= habitIcons.length ||
+          !['high', 'medium', 'low'].contains(h.priority) ||
+          h.rewards.entries.any(
+            (e) => !_day(e.key) || ![0, 10, 20, 30].contains(e.value),
+          ) ||
+          h.repairs.entries.any(
+            (e) => !_day(e.key) || DateTime.tryParse(e.value) == null,
+          ) ||
           h.dailyTarget < 1 ||
           h.dailyTarget > 99 ||
           h.weekdays.isEmpty ||

@@ -12,7 +12,7 @@ test('Native SQLite persists habits, completions and month tabs; invalid writes 
   db.save([habit]); db.saveMonths(['2026-10-01','2026-11-01']); db.setTheme('dark'); db.close();
   db=new TrackVerseDatabase(file);
   assert.equal(db.getTheme(),'dark');
-  assert.deepEqual(JSON.parse(JSON.stringify(db.load())),[{...habit,dailyTarget:1,dailyCounts:{},reminder:null}]);
+  assert.deepEqual(JSON.parse(JSON.stringify(db.load())),[{...habit,dailyTarget:1,dailyCounts:{},reminder:null,priority:"medium",rewards:{"2026-10-21":0},repairs:{}}]);
   assert.deepEqual(db.loadMonths(),['2026-10-01','2026-11-01']);
   assert.throws(()=>db.save([habit,habit]));
   assert.throws(()=>db.save([{...habit,checks:['invalid']} ]));
@@ -41,4 +41,16 @@ test('Windows rejects yesterday and future check-ins using local system dates',(
   db.setTheme('light');assert.equal(db.getTheme(),'light');
   assert.throws(()=>db.setTheme('bad'));
   db.close();
+});
+
+test('VP is earned once at the full target and survives corrections and restore',()=>{
+ const db=new TrackVerseDatabase(':memory:');
+ const day='2026-12-07',now=new Date(2026,11,7);
+ db.save([{id:'vp',name:'Read',category:'Learning',color:0,icon:0,created:day,weekdays:[1,2,3,4,5,6,7],checks:[],priority:'high',dailyTarget:2}]);
+ db.setCount('vp',day,1,now);assert.deepEqual(db.load()[0].rewards,{});
+ db.setCount('vp',day,2,now);assert.equal(db.load()[0].rewards[day],30);
+ db.setCount('vp',day,0,now);db.setCount('vp',day,2,now);assert.equal(db.load()[0].rewards[day],30);
+ const h=db.load()[0];h.priority='low';db.save([h]);db.checkIn('vp',day,false,now);db.checkIn('vp',day,true,now);assert.equal(db.load()[0].rewards[day],30);
+ db.restore({format:'trackverse',version:1,habits:db.load(),months:['2026-12-01']});assert.equal(db.load()[0].rewards[day],30);
+ assert.throws(()=>db.save([{...h,rewards:{bad:1000}}]));db.close();
 });

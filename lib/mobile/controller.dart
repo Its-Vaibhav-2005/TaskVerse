@@ -260,7 +260,16 @@ class MobileController extends ChangeNotifier {
       throw StateError('This habit is not scheduled today.');
     }
     h.setCount(now, count);
+    h.award(now);
     list[index] = h.toJson();
+    return s;
+  });
+  Future<void> repairStreak(String id) => change((s) {
+    final habits = (s['habits'] as List)
+        .map((h) => Habit.fromJson(Map<String, dynamic>.from(h as Map)))
+        .toList();
+    purchaseRepair(habits, id, DateTime.now());
+    s['habits'] = habits.map((h) => h.toJson()).toList();
     return s;
   });
   Future<void> saveFocus(Map<String, dynamic> session) => change((s) {

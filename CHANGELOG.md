@@ -1,3 +1,20 @@
+# 2.7.0 — December 7, 2026
+
+### New in 2.7.0
+
+- Streak card with current streak, VP balance and a short motivational quote.
+- Completion celebrations when a daily target earns VP.
+- Priorities: High earns 30 VP, Medium earns 20 VP (default), Low earns 10 VP.
+- A persistent reward record prevents repeated check/uncheck rewards for the same habit and day.
+- Repair a missed scheduled day for 100 VP, once every seven days per tracker.
+- Repaired gaps are marked separately and never increase completed-day totals or earn VP.
+
+Existing features remain available. Past check-ins migrate without retroactive rewards.
+VP is awarded on reaching the whole daily target, not for each count. Repair bridges
+one missed scheduled day with a completed scheduled day before it; unscheduled days
+are skipped. The cooldown is seven full days from purchase. Concurrent offline repair
+purchases require a sync version choice. Rewards and repair history travel in backups.
+
 # Changelog
 
 ## 2.2.0 — 2026-11-12

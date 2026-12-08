@@ -63,6 +63,16 @@ Map<String, dynamic>? mergeSnapshot(
   Map<String, dynamic> remote,
 ) {
   if (base == null) return null;
+  Map<String, dynamic> repairs(Map<String, dynamic> s) => {
+    for (final h in s['habits'] as List? ?? [])
+      if ((h['repairs'] as Map? ?? {}).isNotEmpty)
+        h['id'] as String: h['repairs'],
+  };
+  if (!_equal(repairs(base), repairs(local)) &&
+      !_equal(repairs(base), repairs(remote)) &&
+      !_equal(repairs(local), repairs(remote))) {
+    return null;
+  }
   try {
     return _merge(base, local, remote) as Map<String, dynamic>;
   } on StateError {

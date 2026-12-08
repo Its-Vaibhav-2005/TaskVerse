@@ -32,6 +32,8 @@ function merge(base,local,remote,key='') {
 }
 function mergeSnapshot(base,local,remote) {
   if(!base)return null;
+  const repairs=s=>JSON.stringify((s.habits||[]).map(h=>[h.id,h.repairs||{}]).filter(([,r])=>Object.keys(r).length).sort());
+  if(repairs(base)!==repairs(local)&&repairs(base)!==repairs(remote)&&repairs(local)!==repairs(remote))return null;
   try{return merge(base,local,remote);}catch{return null;}
 }
 module.exports={mergeSnapshot};

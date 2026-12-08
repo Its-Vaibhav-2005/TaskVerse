@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'model.dart';
+import 'streak_card.dart';
 import 'storage.dart';
 import 'tracker_grid.dart';
 import 'desktop_bridge.dart';
@@ -397,21 +398,27 @@ class _HomeState extends State<Home> {
       }
       next = selected;
     }
+    final previousRewards = Map<String, int>.from(habit.rewards);
     final previousDone = habit.done(day);
     final previousStoredCount = habit.dailyCounts[dayKey(day)];
     setState(() {
       busy = true;
       habit.setCount(day, next);
     });
+    final earned = habit.award(day);
     try {
       if (isWindowsDesktop) {
         await storage.setDailyCount(habit.id, dayKey(day), next);
       } else {
         await storage.save(habits);
       }
+      if (mounted && earned > 0) celebrateCompletion(context, earned);
     } catch (_) {
       if (mounted) {
         setState(() {
+          habit.rewards
+            ..clear()
+            ..addAll(previousRewards);
           previousDone
               ? habit.checks.add(dayKey(day))
               : habit.checks.remove(dayKey(day));
@@ -1335,6 +1342,35 @@ class _HomeState extends State<Home> {
         habitGrid(),
         SizedBox(height: 20),
         weeklySummary(),
+        StreakCard(
+          habits: habits,
+          now: DateTime.now(),
+          busy: busy,
+          onRepair: (id) async {
+            if (busy) return;
+            final before = habits
+                .map(
+                  (h) => Habit.fromJson(
+                    jsonDecode(jsonEncode(h.toJson())) as Map<String, dynamic>,
+                  ),
+                )
+                .toList();
+            setState(() => busy = true);
+            try {
+              purchaseRepair(habits, id, DateTime.now());
+              await storage.save(habits);
+              if (mounted) {
+                message('Streak repaired. Completed days stay unchanged.');
+              }
+            } catch (e) {
+              habits = before;
+              if (mounted) message(e.toString());
+            } finally {
+              if (mounted) setState(() => busy = false);
+            }
+          },
+        ),
+
         SizedBox(height: 20),
       ],
 
@@ -2143,6 +2179,7 @@ class HabitDialog extends StatefulWidget {
 }
 
 class _HabitDialogState extends State<HabitDialog> {
+  late String priority = widget.existing?.priority ?? 'medium';
   bool allMonths = false;
   final form = GlobalKey<FormState>();
   late final TextEditingController target = TextEditingController(
@@ -2216,6 +2253,11 @@ class _HabitDialogState extends State<HabitDialog> {
                 onChanged: (v) => setState(() => category = v!),
               ),
               const SizedBox(height: 20),
+              PriorityField(
+                value: priority,
+                onChanged: (v) => setState(() => priority = v),
+              ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: target,
                 keyboardType: TextInputType.number,
@@ -2436,6 +2478,9 @@ class _HabitDialogState extends State<HabitDialog> {
               created: widget.existing?.created ?? widget.now,
               weekdays: weekdays,
               checks: {...?widget.existing?.checks},
+              priority: priority,
+              rewards: {...?widget.existing?.rewards},
+              repairs: {...?widget.existing?.repairs},
               dailyTarget: int.parse(target.text),
               dailyCounts: {...?widget.existing?.dailyCounts},
               reminder: {

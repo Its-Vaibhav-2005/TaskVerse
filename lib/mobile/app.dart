@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../appearance.dart';
 import '../app_version.dart';
 import '../model.dart';
+import '../streak_card.dart';
 import 'controller.dart';
 import 'consistency_header.dart';
 
@@ -278,6 +279,12 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
             ),
           ),
           const SizedBox(height: 22),
+          StreakCard(
+            habits: c.habits,
+            now: DateTime.now(),
+            busy: c.busy,
+            onRepair: c.repairStreak,
+          ),
           panel(
             color: palette.accent.withValues(alpha: 0.09),
             child: Row(
@@ -532,7 +539,7 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
                       const SizedBox(height: 6),
                       Text(
                         enabled
-                            ? '${h.category} · ${h.streak(today)} day streak'
+                            ? '${h.category} · ${h.priority} · ${h.rewardVP} VP · ${h.streak(today)} day streak'
                             : '${h.category} · Not scheduled today',
                         style: TextStyle(color: palette.muted, fontSize: 11),
                       ),
@@ -556,7 +563,7 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
                 tooltip: done ? 'Undo ${h.name}' : 'Complete ${h.name}',
                 onPressed: c.busy || !enabled
                     ? null
-                    : () => c.setCount(h.id, done ? 0 : 1),
+                    : () => completeHabit(h, done ? 0 : 1),
                 icon: Icon(
                   done
                       ? Icons.check_circle_rounded
@@ -589,6 +596,17 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
         ),
       ),
     );
+  }
+
+  Future<void> completeHabit(Habit h, int count) async {
+    final alreadyRewarded = h.rewards.containsKey(dayKey(today));
+    await c.setCount(h.id, count);
+    if (mounted &&
+        c.error == null &&
+        !alreadyRewarded &&
+        count >= h.dailyTarget) {
+      celebrateCompletion(context, h.rewardVP);
+    }
   }
 
   Future<void> countSheet(Habit h) async {
@@ -661,7 +679,7 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
         ),
       ),
     );
-    if (result != null) await c.setCount(h.id, result);
+    if (result != null) await completeHabit(h, result);
     c.editing = false;
   }
 
@@ -863,9 +881,17 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
             contentPadding: EdgeInsets.zero,
             leading: Icon(habitIcons[h.icon], color: habitColors[h.color]),
             title: Text(h.name),
-            subtitle: Text('${h.countOn(selectedDay)} / ${h.dailyTarget}'),
+            subtitle: Text(
+              h.repairs.containsKey(dayKey(selectedDay))
+                  ? 'Repaired gap · not completed'
+                  : '${h.countOn(selectedDay)} / ${h.dailyTarget}',
+            ),
             trailing: Icon(
-              h.done(selectedDay) ? Icons.check_circle : Icons.circle_outlined,
+              h.done(selectedDay)
+                  ? Icons.check_circle
+                  : h.repairs.containsKey(dayKey(selectedDay))
+                  ? Icons.healing
+                  : Icons.circle_outlined,
               color: h.done(selectedDay) ? palette.accent : palette.muted,
             ),
           ),
@@ -1381,9 +1407,9 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
           ),
           FilledButton(
             onPressed: () {
-                if (form.currentState!.validate()) {
+              if (form.currentState!.validate()) {
                 Navigator.pop(ctx, name.text.trim());
-                }
+              }
             },
             child: const Text('Create'),
           ),
@@ -1451,6 +1477,7 @@ class _MobileHabitEditorState extends State<MobileHabitEditor> {
   final form = GlobalKey<FormState>();
   late final name = TextEditingController(text: widget.habit?.name);
   late String category = widget.habit?.category ?? 'Wellness';
+  late String priority = widget.habit?.priority ?? 'medium';
   late int color = widget.habit?.color ?? 1,
       icon = widget.habit?.icon ?? 0,
       target = widget.habit?.dailyTarget ?? 1;
@@ -1573,6 +1600,11 @@ class _MobileHabitEditorState extends State<MobileHabitEditor> {
               ],
             ),
             const SizedBox(height: 18),
+            PriorityField(
+              value: priority,
+              onChanged: (v) => setState(() => priority = v),
+            ),
+            const SizedBox(height: 18),
             const Text('Color', style: TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 10),
             Wrap(
@@ -1642,6 +1674,9 @@ class _MobileHabitEditorState extends State<MobileHabitEditor> {
                       months: allMonths
                           ? null
                           : h?.months ?? {monthKey(DateTime.now())},
+                      priority: priority,
+                      rewards: {...?h?.rewards},
+                      repairs: {...?h?.repairs},
                       dailyTarget: target,
                       dailyCounts: {...?h?.dailyCounts},
                       reminder: h?.reminder,

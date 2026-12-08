@@ -4,7 +4,7 @@ const path = require('node:path');
 const {build} = require('../package.json');
 const root = path.resolve(__dirname, '..');
 // Upgrade the published 2.0.1.0 package; the Store revision stays zero.
-const storePackageVersion = '2.2.0.0';
+const storePackageVersion = '2.7.0.0';
 const xml = value => value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 
 function msixConfig(identity) {
@@ -14,11 +14,11 @@ function msixConfig(identity) {
   return {
     ...build,
     forceCodeSigning: false,
-    directories: {...build.directories, output: '.local-data/msix-2.2.0/build', buildResources: '.local-data/msix-2.2.0/resources'},
+    directories: {...build.directories, output: '.local-data/msix-2.7.0/build', buildResources: '.local-data/msix-2.7.0/resources'},
     toolsets: {winCodeSign: '1.1.0'},
     win: {...build.win, target: 'appx', signExecutable: false, signExts: []},
     appx: {
-      customManifestPath: path.join(root, '.local-data/msix-2.2.0/resources/AppxManifest.xml'),
+      customManifestPath: path.join(root, '.local-data/msix-2.7.0/resources/AppxManifest.xml'),
       // This builder version calls the target "appx"; MakeAppx writes MSIX directly.
       artifactName: 'TrackVerse-${version}-${arch}.msix',
       applicationId: 'TrackVerse',

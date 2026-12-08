@@ -142,7 +142,7 @@ class _TrackerGridState extends State<TrackerGrid> {
                               ),
                               SizedBox(height: 4),
                               Text(
-                                '${h.category}${h.dailyTarget > 1 ? ' · ${h.dailyTarget}× daily' : ''}${h.reminder?['enabled'] == true ? ' · Reminder on' : ''}',
+                                '${h.category} · ${h.priority} · ${h.rewardVP} VP${h.dailyTarget > 1 ? ' · ${h.dailyTarget}× daily' : ''}${h.reminder?['enabled'] == true ? ' · Reminder on' : ''}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -425,7 +425,7 @@ class _TrackerGridState extends State<TrackerGrid> {
               '${h.name}${h.dailyTarget > 1 ? ' · ${h.countOn(d)}/${h.dailyTarget}' : ''} · ${dayKey(d)}${enabled
                   ? ''
                   : d.isBefore(widget.now)
-                  ? ' · Past day · locked'
+                  ? (h.repairs.containsKey(dayKey(d)) ? ' · Repaired gap · not completed' : ' · Past day · locked')
                   : ' · Not scheduled / upcoming'}',
           child: SizedBox(
             width: 26,
@@ -445,6 +445,8 @@ class _TrackerGridState extends State<TrackerGrid> {
                 child: Center(
                   child: done
                       ? Icon(Icons.check_rounded, size: 16, color: Colors.white)
+                      : h.repairs.containsKey(dayKey(d))
+                      ? Icon(Icons.healing, size: 16, color: colors.accent)
                       : h.dailyTarget > 1 &&
                             h.scheduled(d) &&
                             !d.isAfter(widget.now)

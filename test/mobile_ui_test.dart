@@ -152,13 +152,29 @@ void main() {
       final c = await controller();
       await mount(tester, c);
       expect(find.text('Small steps.\nBetter days.'), findsOneWidget);
-      await tester.ensureVisible(find.byTooltip('Undo Read a little'));
+      await tester.scrollUntilVisible(
+        find.byTooltip('Undo Read a little'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const PageStorageKey('today')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Undo Read a little'));
       await tester.pumpAndSettle();
       expect(c.habits.first.done(DateTime.now()), isFalse);
-      await tester.ensureVisible(
+      await tester.scrollUntilVisible(
         find.byTooltip('Add progress to Stay hydrated'),
+        150,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const PageStorageKey('today')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Add progress to Stay hydrated'));

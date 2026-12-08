@@ -17,13 +17,13 @@ class TrackVerseDatabase {
       PRAGMA user_version = 2;`);
     if(!this.db.prepare('PRAGMA table_info(habits)').all().some(c=>c.name==='months'))this.db.exec('ALTER TABLE habits ADD COLUMN months TEXT');
     const columns=this.db.prepare('PRAGMA table_info(habits)').all().map(c=>c.name);
-    for(const [name,type] of [['dailyTarget','INTEGER NOT NULL DEFAULT 1'],['dailyCounts',"TEXT NOT NULL DEFAULT '{}'"],['reminder','TEXT']])if(!columns.includes(name))this.db.exec(`ALTER TABLE habits ADD COLUMN ${name} ${type}`);
+    for(const [name,type] of [['dailyTarget','INTEGER NOT NULL DEFAULT 1'],['dailyCounts',"TEXT NOT NULL DEFAULT '{}'"],['reminder','TEXT'],['priority',"TEXT NOT NULL DEFAULT 'medium'"],['rewards','TEXT'],['repairs',"TEXT NOT NULL DEFAULT '{}'"]])if(!columns.includes(name))this.db.exec(`ALTER TABLE habits ADD COLUMN ${name} ${type}`);
     this.db.exec('PRAGMA user_version = 4');
   }
   load() {
     const checks = this.db.prepare('SELECT * FROM completions').all();
-    return this.db.prepare('SELECT * FROM habits ORDER BY rowid').all().map(({months,dailyCounts,reminder,...h}) => ({
-      ...h, dailyCounts:JSON.parse(dailyCounts),reminder:reminder?JSON.parse(reminder):null, ...(months?{months:JSON.parse(months)}:{}), weekdays: JSON.parse(h.weekdays), checks: checks.filter(c=>c.habit_id===h.id).map(c=>c.day)
+    return this.db.prepare('SELECT * FROM habits ORDER BY rowid').all().map(({months,dailyCounts,reminder,rewards,repairs,...h}) => ({
+      ...h, rewards:rewards?JSON.parse(rewards):Object.fromEntries(checks.filter(c=>c.habit_id===h.id).map(c=>[c.day,0])),repairs:JSON.parse(repairs), dailyCounts:JSON.parse(dailyCounts),reminder:reminder?JSON.parse(reminder):null, ...(months?{months:JSON.parse(months)}:{}), weekdays: JSON.parse(h.weekdays), checks: checks.filter(c=>c.habit_id===h.id).map(c=>c.day)
     }));
   }
   loadFocusSessions(){return this.getPreference('focusSessions',[]);}
@@ -42,15 +42,18 @@ class TrackVerseDatabase {
       if(!Number.isInteger(h.dailyTarget??1)||(h.dailyTarget??1)<1||(h.dailyTarget??1)>99)throw Error('Daily target must be between 1 and 99.');
       if(h.dailyCounts!=null&&(typeof h.dailyCounts!=='object'||Array.isArray(h.dailyCounts)||Object.entries(h.dailyCounts).some(([day,count])=>!validDay(day)||!Number.isInteger(count)||count<0||count>99)))throw Error('Invalid daily counts.');
       if(h.reminder!=null&&(typeof h.reminder!=='object'||typeof h.reminder.enabled!=='boolean'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(h.reminder.time)||!Number.isInteger(h.reminder.interval)||h.reminder.interval<5||h.reminder.interval>720))throw Error('Invalid reminder schedule.');
+      if(!['high','medium','low'].includes(h.priority??'medium'))throw Error('Invalid priority');
+      if(h.rewards!=null&&(typeof h.rewards!=='object'||Array.isArray(h.rewards)||Object.entries(h.rewards).some(([d,v])=>!validDay(d)||![0,10,20,30].includes(v))))throw Error('Invalid rewards');
+      if(h.repairs!=null&&(typeof h.repairs!=='object'||Array.isArray(h.repairs)||Object.entries(h.repairs).some(([d,v])=>!validDay(d)||typeof v!=='string'||!Number.isFinite(Date.parse(v)))))throw Error('Invalid repairs');
       ids.add(h.id);
     }
     if(!inTransaction)this.db.exec('BEGIN IMMEDIATE');
     try {
       this.db.exec('DELETE FROM completions; DELETE FROM habits;');
-      const insert=this.db.prepare('INSERT INTO habits (id,name,category,color,icon,created,weekdays,months,dailyTarget,dailyCounts,reminder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+      const insert=this.db.prepare('INSERT INTO habits (id,name,category,color,icon,created,weekdays,months,dailyTarget,dailyCounts,reminder,priority,rewards,repairs) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
       const check=this.db.prepare('INSERT INTO completions VALUES (?, ?)');
       for(const h of habits) {
-        insert.run(h.id,h.name,h.category,h.color,h.icon,h.created,JSON.stringify(h.weekdays),h.months==null?null:JSON.stringify(h.months),h.dailyTarget??1,JSON.stringify(h.dailyCounts??{}),h.reminder==null?null:JSON.stringify(h.reminder));
+        insert.run(h.id,h.name,h.category,h.color,h.icon,h.created,JSON.stringify(h.weekdays),h.months==null?null:JSON.stringify(h.months),h.dailyTarget??1,JSON.stringify(h.dailyCounts??{}),h.reminder==null?null:JSON.stringify(h.reminder),h.priority??'medium',JSON.stringify(h.rewards??Object.fromEntries(h.checks.map(d=>[d,0]))),JSON.stringify(h.repairs??{}));
         for(const day of h.checks) check.run(h.id,day);
       }
       if(!inTransaction)this.db.exec('COMMIT');
@@ -99,7 +102,10 @@ class TrackVerseDatabase {
     const weekday=systemNow.getDay()||7;
     if(!habit||habit.created>day||habit.months&&!JSON.parse(habit.months).includes(day.slice(0,7)+'-01')||!JSON.parse(habit.weekdays).includes(weekday))throw Error('This habit is not scheduled today.');
     if(!Number.isInteger(count)||count<0||count>habit.dailyTarget)throw Error('Count must be between zero and the daily target.');
+    const rewards=habit.rewards?JSON.parse(habit.rewards):Object.fromEntries(this.db.prepare('SELECT day FROM completions WHERE habit_id = ?').all(id).map(c=>[c.day,0]));
+    if(count>=habit.dailyTarget && !(day in rewards))rewards[day]=habit.priority==='high'?30:habit.priority==='low'?10:20;
     const counts=JSON.parse(habit.dailyCounts);counts[day]=count;
+    this.db.prepare('UPDATE habits SET rewards = ? WHERE id = ?').run(JSON.stringify(rewards),id);
     this.db.prepare('UPDATE habits SET dailyCounts = ? WHERE id = ?').run(JSON.stringify(counts),id);
     if(count>=habit.dailyTarget)this.db.prepare('INSERT OR IGNORE INTO completions VALUES (?, ?)').run(id,day);
     else this.db.prepare('DELETE FROM completions WHERE habit_id = ? AND day = ?').run(id,day);

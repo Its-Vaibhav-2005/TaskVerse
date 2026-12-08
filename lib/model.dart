@@ -108,6 +108,14 @@ class Habit {
   final Set<int> weekdays;
   final Set<String> checks;
   final int dailyTarget;
+  final String priority;
+  final Map<String, int> rewards;
+  final Map<String, String> repairs;
+  int get rewardVP => priority == 'high'
+      ? 30
+      : priority == 'low'
+      ? 10
+      : 20;
   final Map<String, int> dailyCounts;
   final Map<String, dynamic>? reminder;
   Set<String>? months;
@@ -121,12 +129,24 @@ class Habit {
     Set<int>? weekdays,
     Set<String>? checks,
     this.dailyTarget = 1,
+    this.priority = 'medium',
+    Map<String, int>? rewards,
+    Map<String, String>? repairs,
     Map<String, int>? dailyCounts,
     this.reminder,
     this.months,
   }) : weekdays = weekdays ?? {1, 2, 3, 4, 5, 6, 7},
        checks = checks ?? {},
-       dailyCounts = dailyCounts ?? {};
+       dailyCounts = dailyCounts ?? {},
+       rewards = rewards ?? {for (final day in checks ?? <String>{}) day: 0},
+       repairs = repairs ?? {};
+  int award(DateTime date) {
+    final key = dayKey(date);
+    if (!scheduled(date) || !done(date) || rewards.containsKey(key)) return 0;
+    rewards[key] = rewardVP;
+    return rewardVP;
+  }
+
   int countOn(DateTime date) =>
       dailyCounts[dayKey(date)] ?? (done(date) ? dailyTarget : 0);
   void setCount(DateTime date, int count) {
@@ -180,8 +200,8 @@ class Habit {
       d = DateTime(d.year, d.month, d.day - 1)
     ) {
       if (!scheduled(d)) continue;
-      if (!done(d)) break;
-      count++;
+      if (!done(d) && !repairs.containsKey(dayKey(d))) break;
+      if (done(d)) count++;
     }
     return count;
   }
@@ -197,6 +217,9 @@ class Habit {
     'checks': checks.toList(),
     'months': months?.toList(),
     'dailyTarget': dailyTarget,
+    'priority': priority,
+    'rewards': rewards,
+    'repairs': repairs,
     'dailyCounts': dailyCounts,
     'reminder': reminder,
   };
@@ -211,6 +234,13 @@ class Habit {
     checks: (j['checks'] as List).cast<String>().toSet(),
     months: (j['months'] as List?)?.cast<String>().toSet(),
     dailyTarget: (j['dailyTarget'] as int?) ?? 1,
+    priority: j['priority'] as String? ?? 'medium',
+    rewards: j['rewards'] == null
+        ? null
+        : Map<String, int>.from(j['rewards'] as Map),
+    repairs: j['repairs'] == null
+        ? null
+        : Map<String, String>.from(j['repairs'] as Map),
     dailyCounts: j['dailyCounts'] == null
         ? null
         : Map<String, int>.from(j['dailyCounts'] as Map),
@@ -218,4 +248,52 @@ class Habit {
         ? null
         : Map<String, dynamic>.from(j['reminder'] as Map),
   );
+}
+
+int vpBalance(List<Habit> habits) => habits.fold(
+  0,
+  (n, h) =>
+      n +
+      h.rewards.values.fold<int>(0, (a, b) => a + b) -
+      h.repairs.length * 100,
+);
+
+DateTime? nextRepairAt(List<Habit> habits) {
+  final times =
+      habits.expand((h) => h.repairs.values).map(DateTime.parse).toList()
+        ..sort();
+  return times.isEmpty ? null : times.last.add(const Duration(days: 7));
+}
+
+DateTime? repairGap(Habit h, DateTime now) {
+  var d = DateTime(now.year, now.month, now.day - 1);
+  for (
+    ;
+    !d.isBefore(dayOnly(h.created));
+    d = DateTime(d.year, d.month, d.day - 1)
+  ) {
+    if (!h.scheduled(d) || h.done(d) || h.repairs.containsKey(dayKey(d))) {
+      continue;
+    }
+    var previous = DateTime(d.year, d.month, d.day - 1);
+    while (!previous.isBefore(dayOnly(h.created)) && !h.scheduled(previous)) {
+      previous = DateTime(previous.year, previous.month, previous.day - 1);
+    }
+    return h.done(previous) ? d : null;
+  }
+  return null;
+}
+
+void purchaseRepair(List<Habit> habits, String id, DateTime now) {
+  final next = nextRepairAt(habits);
+  if (next != null && now.isBefore(next)) {
+    throw StateError('Repair is available once every seven days.');
+  }
+  if (vpBalance(habits) < 100) {
+    throw StateError('You need 100 VP to repair a streak.');
+  }
+  final h = habits.firstWhere((h) => h.id == id);
+  final gap = repairGap(h, now);
+  if (gap == null) throw StateError('No eligible streak gap to repair.');
+  h.repairs[dayKey(gap)] = now.toUtc().toIso8601String();
 }
