@@ -35,7 +35,7 @@ class MobileController extends ChangeNotifier {
         final now = DateTime.now();
         final initial = MobileWorkspace('local', {
           'format': 'trackverse',
-          'version': 1,
+          'version': 2,
           'alias': 'Personal habits',
           'habits': preview
               ? previewHabits(now).map((h) => h.toJson()).toList()
@@ -168,7 +168,7 @@ class MobileController extends ChangeNotifier {
         id,
         {
           'format': 'trackverse',
-          'version': 1,
+          'version': 2,
           'alias': alias,
           'habits': [],
           'months': [monthKey(DateTime.now())],
@@ -207,6 +207,7 @@ class MobileController extends ChangeNotifier {
     final snapshot = update(
       jsonDecode(jsonEncode(w.snapshot)) as Map<String, dynamic>,
     );
+    snapshot['version'] = 2;
     final months = snapshot['months'] as List;
     final currentMonth = monthKey(DateTime.now());
     if (!months.contains(currentMonth)) {

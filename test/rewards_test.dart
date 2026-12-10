@@ -14,6 +14,20 @@ Habit habit({String priority = 'medium'}) => Habit(
 
 void main() {
   test(
+    'Dated priority survives reload without changing historical rewards',
+    () {
+      var h = habit();
+      h.priorityHistory['2026-12-08'] = 'high';
+      h.setCount(DateTime(2026, 12, 7), 1);
+      expect(h.award(DateTime(2026, 12, 7)), 20);
+      h = Habit.fromJson(h.toJson());
+      h.setCount(DateTime(2026, 12, 8), 1);
+      expect(h.award(DateTime(2026, 12, 8)), 30);
+      expect(h.rewards['2026-12-07'], 20);
+      expect(h.priorityOn(DateTime(2026, 12, 7)), 'medium');
+    },
+  );
+  test(
     'Each priority rewards once per day after full target, across reloads',
     () {
       final today = DateTime(2026, 12, 7);

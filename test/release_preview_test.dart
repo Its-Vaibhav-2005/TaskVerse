@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -54,7 +55,8 @@ List<Habit> sample() {
 }
 
 class PreviewStorage extends HabitStorage {
-  final items = sample();
+  final List<Habit> items;
+  PreviewStorage(this.items);
   @override
   Future<void> open() async {}
   @override
@@ -68,6 +70,42 @@ class PreviewStorage extends HabitStorage {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late List<Habit> sqliteHabits;
+  late Map<String, dynamic> sqliteSnapshot;
+  setUpAll(() async {
+    final folder = Directory('.local-data/previews-2.10.0');
+    await folder.create(recursive: true);
+    final storage = HabitStorage(
+      databasePath: '${folder.absolute.path}/windows-sample.sqlite3',
+    );
+    await storage.open();
+    await storage.save(sample());
+    await storage.saveMonths([
+      DateTime(DateTime.now().year, DateTime.now().month),
+    ]);
+    sqliteHabits = await storage.load();
+    await storage.close();
+    final mobile = MobileStore();
+    await mobile.open(path: '${folder.absolute.path}/android-sample.sqlite3');
+    await mobile.save(
+      MobileWorkspace('preview', {
+        'format': 'trackverse',
+        'version': 2,
+        'alias': 'Preview · sample habits',
+        'habits': sqliteHabits.map((h) => h.toJson()).toList(),
+        'months': [monthKey(DateTime.now())],
+        'focusSessions': [],
+      }, {}),
+    );
+    await mobile.close();
+    await mobile.open(path: '${folder.absolute.path}/android-sample.sqlite3');
+    sqliteSnapshot = (await mobile.load()).first.snapshot;
+    await mobile.close();
+    await File(
+      '${folder.path}/sample-backup.json',
+    ).writeAsString(jsonEncode(sqliteSnapshot));
+  });
   testWidgets(
     'Render actual desktop and Android interfaces for release review',
     (tester) async {
@@ -91,7 +129,7 @@ void main() {
         await tester.runAsync(() async {
           final image = await render.toImage(pixelRatio: 1);
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-          final file = File('.local-data/previews-2.7.0/$name.png');
+          final file = File('.local-data/previews-2.10.0/$name.png');
           await file.parent.create(recursive: true);
           await file.writeAsBytes(bytes!.buffer.asUint8List());
           image.dispose();
@@ -105,11 +143,21 @@ void main() {
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: trackVerseTheme(Brightness.light),
-            home: Home(storage: PreviewStorage()),
+            home: Home(storage: PreviewStorage(sqliteHabits)),
           ),
         ),
       );
       await capture('windows');
+      for (final size in [
+        const Size(1000, 600),
+        const Size(600, 800),
+        const Size(1920, 1080),
+      ]) {
+        tester.view.physicalSize = size;
+        await capture('windows-${size.width.toInt()}');
+      }
+      tester.view.physicalSize = const Size(1440, 1100);
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Your streak'));
       await capture('windows-streak');
       await tester.pumpWidget(const SizedBox.shrink());
@@ -119,7 +167,7 @@ void main() {
         'format': 'trackverse',
         'version': 1,
         'alias': 'Preview · sample habits',
-        'habits': sample().map((h) => h.toJson()).toList(),
+        'habits': sqliteSnapshot['habits'],
         'months': [monthKey(DateTime.now())],
         'focusSessions': [],
       }, {});
@@ -139,6 +187,17 @@ void main() {
         ),
       );
       await capture('android');
+      for (final size in [
+        const Size(320, 740),
+        const Size(360, 800),
+        const Size(800, 600),
+        const Size(1024, 800),
+      ]) {
+        tester.view.physicalSize = size;
+        await capture('android-${size.width.toInt()}');
+      }
+      tester.view.physicalSize = const Size(430, 1100);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Repair streak · 100 VP'));
       await tester.pumpAndSettle();
       await capture('android-repair');

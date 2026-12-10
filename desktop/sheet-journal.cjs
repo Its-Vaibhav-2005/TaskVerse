@@ -33,7 +33,7 @@ function readJournal(rows) {
     const json=zlib.gunzipSync(compressed,{maxOutputLength:8*1024*1024}).toString('utf8');
     if(crypto.createHash('sha256').update(json).digest('hex')!==r.hash)throw Error('The sheet backup checksum is invalid. Local data has not been changed.');
     const snapshot=JSON.parse(json);
-    if(snapshot.format!=='trackverse'||snapshot.version!==1||!Array.isArray(snapshot.habits)||!Array.isArray(snapshot.months)||!Array.isArray(r.parents)||r.parents.some(p=>typeof p!=='string'||p===r.id))throw Error('Invalid TrackVerse backup format.');
+    if(snapshot.format!=='trackverse'||![1,2].includes(snapshot.version)||!Array.isArray(snapshot.habits)||!Array.isArray(snapshot.months)||!Array.isArray(r.parents)||r.parents.some(p=>typeof p!=='string'||p===r.id))throw Error('Invalid TrackVerse backup format.');
     snapshots.push({id:r.id,parents:r.parents,time:r.time,snapshot});
   }
   const ids=new Set(snapshots.map(s=>s.id));

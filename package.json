@@ -1,6 +1,6 @@
 {
   "name": "trackverse",
-  "version": "2.7.0",
+  "version": "2.10.0",
   "private": true,
   "license": "MIT",
   "description": "A private, productive habit tracker with native SQLite storage.",
@@ -16,7 +16,8 @@
     "dist:win:msix": "node tool/build-msix.cjs",
     "audit:release": "node tool/audit-release.cjs",
     "audit:release:unsigned": "node tool/audit-unsigned-release.cjs",
-    "pack:win": "node tool/validate-signing.cjs && electron-builder --config tool/windows-release.cjs --win dir --x64"
+    "pack:win": "node tool/validate-signing.cjs && electron-builder --config tool/windows-release.cjs --win dir --x64",
+    "dist:android": "powershell -NoProfile -File tool/build-android.ps1 -Release -Apk"
   },
   "devDependencies": {
     "electron": "45.0.0",
@@ -49,7 +50,9 @@
       "assets/themes.json",
       "package.json",
       "!desktop/sample-tracker.cjs",
-      "!desktop/fixtures/**"
+      "!desktop/fixtures/**",
+      "!build/web/**/*.map",
+      "!build/web/**/*.symbols"
     ],
     "win": {
       "target": "msi",
@@ -81,7 +84,8 @@
         "-sval"
       ]
     },
-    "msiProjectCreated": "tool/msi-project.cjs"
+    "msiProjectCreated": "tool/msi-project.cjs",
+    "compression": "maximum"
   },
   "dependencies": {
     "google-auth-library": "^11.3.1"

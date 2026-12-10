@@ -109,13 +109,24 @@ class Habit {
   final Set<String> checks;
   final int dailyTarget;
   final String priority;
+  final Map<String, String> priorityHistory;
   final Map<String, int> rewards;
   final Map<String, String> repairs;
-  int get rewardVP => priority == 'high'
+  String priorityOn(DateTime date) {
+    final keys =
+        priorityHistory.keys
+            .where((k) => k.compareTo(dayKey(date)) <= 0)
+            .toList()
+          ..sort();
+    return keys.isEmpty ? priority : priorityHistory[keys.last]!;
+  }
+
+  int pointsOn(DateTime date) => priorityOn(date) == 'high'
       ? 30
-      : priority == 'low'
+      : priorityOn(date) == 'low'
       ? 10
       : 20;
+  int get rewardVP => pointsOn(DateTime.now());
   final Map<String, int> dailyCounts;
   final Map<String, dynamic>? reminder;
   Set<String>? months;
@@ -130,6 +141,7 @@ class Habit {
     Set<String>? checks,
     this.dailyTarget = 1,
     this.priority = 'medium',
+    Map<String, String>? priorityHistory,
     Map<String, int>? rewards,
     Map<String, String>? repairs,
     Map<String, int>? dailyCounts,
@@ -139,12 +151,13 @@ class Habit {
        checks = checks ?? {},
        dailyCounts = dailyCounts ?? {},
        rewards = rewards ?? {for (final day in checks ?? <String>{}) day: 0},
-       repairs = repairs ?? {};
+       repairs = repairs ?? {},
+       priorityHistory = priorityHistory ?? {dayKey(created): priority};
   int award(DateTime date) {
     final key = dayKey(date);
     if (!scheduled(date) || !done(date) || rewards.containsKey(key)) return 0;
-    rewards[key] = rewardVP;
-    return rewardVP;
+    rewards[key] = pointsOn(date);
+    return rewards[key]!;
   }
 
   int countOn(DateTime date) =>
@@ -218,6 +231,7 @@ class Habit {
     'months': months?.toList(),
     'dailyTarget': dailyTarget,
     'priority': priority,
+    'priorityHistory': priorityHistory,
     'rewards': rewards,
     'repairs': repairs,
     'dailyCounts': dailyCounts,
@@ -235,6 +249,9 @@ class Habit {
     months: (j['months'] as List?)?.cast<String>().toSet(),
     dailyTarget: (j['dailyTarget'] as int?) ?? 1,
     priority: j['priority'] as String? ?? 'medium',
+    priorityHistory: j['priorityHistory'] == null
+        ? null
+        : Map<String, String>.from(j['priorityHistory']),
     rewards: j['rewards'] == null
         ? null
         : Map<String, int>.from(j['rewards'] as Map),

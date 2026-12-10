@@ -39,7 +39,11 @@ class PriorityField extends StatelessWidget {
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
     initialValue: value,
     isExpanded: true,
-    decoration: const InputDecoration(labelText: 'Priority'),
+    decoration: const InputDecoration(
+      labelText: 'Priority',
+      helperText: 'Priority edits apply tomorrow. Past rewards stay unchanged.',
+      helperMaxLines: 2,
+    ),
     items: const [
       DropdownMenuItem(value: 'high', child: Text('High · 30 VP')),
       DropdownMenuItem(value: 'medium', child: Text('Medium · 20 VP')),

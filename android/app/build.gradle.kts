@@ -12,6 +12,8 @@ val releaseKeys = Properties().apply {
     if (source.exists()) source.inputStream().use { load(it) }
 }
 val hasReleaseKey = !releaseKeys.getProperty("storeFile").isNullOrBlank()
+// Explicit opt-in for direct-download test APKs; production builds still require a release key.
+val testSigning = System.getenv("TRACKVERSE_TEST_SIGNING") == "1"
 
 android {
     namespace = "app.trackverse.trackverse"
@@ -49,13 +51,18 @@ android {
     }
     buildTypes {
         release {
-            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else null
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = if (testSigning) signingConfigs.getByName("debug") else if (hasReleaseKey) signingConfigs.getByName("release") else null
         }
     }
 }
 
 gradle.taskGraph.whenReady {
-    if (!hasReleaseKey && allTasks.any { it.name == "assembleRelease" || it.name == "bundleRelease" }) {
+    if (testSigning && allTasks.any { it.name == "bundleRelease" }) {
+        throw GradleException("Test signing is only allowed for APK distribution, never Play bundles.")
+    }
+    if (!hasReleaseKey && !testSigning && allTasks.any { it.name == "assembleRelease" || it.name == "bundleRelease" }) {
         throw GradleException("Release signing is not configured. Create android/key.properties; see docs/android.md. Use --debug for local testing.")
     }
 }

@@ -17,13 +17,13 @@ class TrackVerseDatabase {
       PRAGMA user_version = 2;`);
     if(!this.db.prepare('PRAGMA table_info(habits)').all().some(c=>c.name==='months'))this.db.exec('ALTER TABLE habits ADD COLUMN months TEXT');
     const columns=this.db.prepare('PRAGMA table_info(habits)').all().map(c=>c.name);
-    for(const [name,type] of [['dailyTarget','INTEGER NOT NULL DEFAULT 1'],['dailyCounts',"TEXT NOT NULL DEFAULT '{}'"],['reminder','TEXT'],['priority',"TEXT NOT NULL DEFAULT 'medium'"],['rewards','TEXT'],['repairs',"TEXT NOT NULL DEFAULT '{}'"]])if(!columns.includes(name))this.db.exec(`ALTER TABLE habits ADD COLUMN ${name} ${type}`);
-    this.db.exec('PRAGMA user_version = 4');
+    for(const [name,type] of [['dailyTarget','INTEGER NOT NULL DEFAULT 1'],['dailyCounts',"TEXT NOT NULL DEFAULT '{}'"],['reminder','TEXT'],['priority',"TEXT NOT NULL DEFAULT 'medium'"],['rewards','TEXT'],['repairs',"TEXT NOT NULL DEFAULT '{}'"],['priorityHistory','TEXT']])if(!columns.includes(name))this.db.exec(`ALTER TABLE habits ADD COLUMN ${name} ${type}`);
+    this.db.exec('PRAGMA user_version = 6');
   }
   load() {
     const checks = this.db.prepare('SELECT * FROM completions').all();
-    return this.db.prepare('SELECT * FROM habits ORDER BY rowid').all().map(({months,dailyCounts,reminder,rewards,repairs,...h}) => ({
-      ...h, rewards:rewards?JSON.parse(rewards):Object.fromEntries(checks.filter(c=>c.habit_id===h.id).map(c=>[c.day,0])),repairs:JSON.parse(repairs), dailyCounts:JSON.parse(dailyCounts),reminder:reminder?JSON.parse(reminder):null, ...(months?{months:JSON.parse(months)}:{}), weekdays: JSON.parse(h.weekdays), checks: checks.filter(c=>c.habit_id===h.id).map(c=>c.day)
+    return this.db.prepare('SELECT * FROM habits ORDER BY rowid').all().map(({months,dailyCounts,reminder,rewards,repairs,priorityHistory,...h}) => ({
+      ...h, priorityHistory:priorityHistory?JSON.parse(priorityHistory):{[h.created]:h.priority}, rewards:rewards?JSON.parse(rewards):Object.fromEntries(checks.filter(c=>c.habit_id===h.id).map(c=>[c.day,0])),repairs:JSON.parse(repairs), dailyCounts:JSON.parse(dailyCounts),reminder:reminder?JSON.parse(reminder):null, ...(months?{months:JSON.parse(months)}:{}), weekdays: JSON.parse(h.weekdays), checks: checks.filter(c=>c.habit_id===h.id).map(c=>c.day)
     }));
   }
   loadFocusSessions(){return this.getPreference('focusSessions',[]);}
@@ -45,15 +45,16 @@ class TrackVerseDatabase {
       if(!['high','medium','low'].includes(h.priority??'medium'))throw Error('Invalid priority');
       if(h.rewards!=null&&(typeof h.rewards!=='object'||Array.isArray(h.rewards)||Object.entries(h.rewards).some(([d,v])=>!validDay(d)||![0,10,20,30].includes(v))))throw Error('Invalid rewards');
       if(h.repairs!=null&&(typeof h.repairs!=='object'||Array.isArray(h.repairs)||Object.entries(h.repairs).some(([d,v])=>!validDay(d)||typeof v!=='string'||!Number.isFinite(Date.parse(v)))))throw Error('Invalid repairs');
+      if(h.priorityHistory!=null&&(typeof h.priorityHistory!=='object'||Array.isArray(h.priorityHistory)||Object.entries(h.priorityHistory).some(([d,p])=>!validDay(d)||!['high','medium','low'].includes(p))))throw Error('Invalid priority history');
       ids.add(h.id);
     }
     if(!inTransaction)this.db.exec('BEGIN IMMEDIATE');
     try {
       this.db.exec('DELETE FROM completions; DELETE FROM habits;');
-      const insert=this.db.prepare('INSERT INTO habits (id,name,category,color,icon,created,weekdays,months,dailyTarget,dailyCounts,reminder,priority,rewards,repairs) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+      const insert=this.db.prepare('INSERT INTO habits (id,name,category,color,icon,created,weekdays,months,dailyTarget,dailyCounts,reminder,priority,rewards,repairs,priorityHistory) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
       const check=this.db.prepare('INSERT INTO completions VALUES (?, ?)');
       for(const h of habits) {
-        insert.run(h.id,h.name,h.category,h.color,h.icon,h.created,JSON.stringify(h.weekdays),h.months==null?null:JSON.stringify(h.months),h.dailyTarget??1,JSON.stringify(h.dailyCounts??{}),h.reminder==null?null:JSON.stringify(h.reminder),h.priority??'medium',JSON.stringify(h.rewards??Object.fromEntries(h.checks.map(d=>[d,0]))),JSON.stringify(h.repairs??{}));
+        insert.run(h.id,h.name,h.category,h.color,h.icon,h.created,JSON.stringify(h.weekdays),h.months==null?null:JSON.stringify(h.months),h.dailyTarget??1,JSON.stringify(h.dailyCounts??{}),h.reminder==null?null:JSON.stringify(h.reminder),h.priority??'medium',JSON.stringify(h.rewards??Object.fromEntries(h.checks.map(d=>[d,0]))),JSON.stringify(h.repairs??{}),JSON.stringify(h.priorityHistory??{[h.created]:h.priority??'medium'}));
         for(const day of h.checks) check.run(h.id,day);
       }
       if(!inTransaction)this.db.exec('COMMIT');
@@ -77,7 +78,7 @@ class TrackVerseDatabase {
     } catch(e) {if(!inTransaction)this.db.exec('ROLLBACK');throw e;}
   }
   restore(backup, inTransaction=false) {
-    if(backup.format!=='trackverse'||backup.version!==1)throw Error('Invalid backup');
+    if(backup.format!=='trackverse'||![1,2].includes(backup.version))throw Error('Invalid backup');
     if(!inTransaction)this.db.exec('BEGIN IMMEDIATE');
     try {this.save(backup.habits,true);this.saveMonths(backup.months?.length?backup.months:this.loadMonths(),true);this.setPreference('focusSessions',[]);for(const session of backup.focusSessions||[])this.saveFocusSession(session);if(!inTransaction)this.db.exec('COMMIT');}
     catch(e){if(!inTransaction)this.db.exec('ROLLBACK');throw e;}
@@ -103,7 +104,8 @@ class TrackVerseDatabase {
     if(!habit||habit.created>day||habit.months&&!JSON.parse(habit.months).includes(day.slice(0,7)+'-01')||!JSON.parse(habit.weekdays).includes(weekday))throw Error('This habit is not scheduled today.');
     if(!Number.isInteger(count)||count<0||count>habit.dailyTarget)throw Error('Count must be between zero and the daily target.');
     const rewards=habit.rewards?JSON.parse(habit.rewards):Object.fromEntries(this.db.prepare('SELECT day FROM completions WHERE habit_id = ?').all(id).map(c=>[c.day,0]));
-    if(count>=habit.dailyTarget && !(day in rewards))rewards[day]=habit.priority==='high'?30:habit.priority==='low'?10:20;
+    const history=JSON.parse(habit.priorityHistory||'{}'),dates=Object.keys(history).filter(d=>d<=day).sort(),priority=dates.length?history[dates.at(-1)]:habit.priority;
+    if(count>=habit.dailyTarget && !(day in rewards))rewards[day]=priority==='high'?30:priority==='low'?10:20;
     const counts=JSON.parse(habit.dailyCounts);counts[day]=count;
     this.db.prepare('UPDATE habits SET rewards = ? WHERE id = ?').run(JSON.stringify(rewards),id);
     this.db.prepare('UPDATE habits SET dailyCounts = ? WHERE id = ?').run(JSON.stringify(counts),id);

@@ -3,9 +3,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:trackverse/storage_native.dart';
 import 'package:trackverse/model.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('Version 5 SQLite migrates without losing rewards or repairs', () async {
+    sqfliteFfiInit();
+    final temp = await Directory.systemTemp.createTemp('trackverse-migration-');
+    final path = p.join(temp.path, 'legacy.sqlite3');
+    final storage = HabitStorage(databasePath: path);
+    try {
+      await storage.open();
+      final h = Habit(id:'old',name:'Read',category:'Learning',color:0,icon:0,created:DateTime(2026,12),priority:'high',checks:{'2026-12-01'},rewards:{'2026-12-01':30},repairs:{'2026-12-02':'2026-12-03T12:00:00Z'});
+      await storage.save([h]);
+      await storage.close();
+      final legacy = await databaseFactoryFfi.openDatabase(path);
+      await legacy.execute('ALTER TABLE habits DROP COLUMN priorityHistory');
+      await legacy.execute('PRAGMA user_version=5');
+      await legacy.close();
+      await storage.open();
+      expect((await storage.load()).single.toJson(), h.toJson());
+      await storage.close();
+    } finally { await temp.delete(recursive:true); }
+  });
   test(
     'SQLite survives reopen, keeps month tabs, and rolls back failed writes',
     () async {

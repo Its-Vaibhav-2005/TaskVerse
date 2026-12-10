@@ -176,6 +176,17 @@ Google consent and Play policy acceptance are separate owner steps.
 
 ## Acceptance checklist
 
+For the 2.10.0 direct-download APKs, use `./tool/build-android.ps1 -Release -Apk`
+after preview approval and release signing setup. It reads the same local OAuth
+configuration as the existing build path and produces separate ARM64, ARMv7 and x64
+APKs with checksums. Explicit `-TestSigning` produces clearly named test APKs with
+the existing debug certificate, using release optimization; it never applies to Play bundles.
+The published 2.10.0 direct downloads use this option. Production signing remains pending.
+ARM64 is the main modern-phone download. Code/resource shrinking
+is enabled and Dart debug symbols stay in `build/symbols/android`, outside the APK.
+Keep those symbols for diagnosing release crashes. The 2.10.0 ARM64 APK is 20.0 MiB; physical-device validation remains pending.
+No implicit signing fallback is used.
+
 1. Install the normal debug APK on a phone. Create, edit, complete and partially
    complete habits; restart and verify data survives.
 2. Test portrait, landscape, large system text, dark mode and the Android back key.

@@ -142,7 +142,7 @@ class _TrackerGridState extends State<TrackerGrid> {
                               ),
                               SizedBox(height: 4),
                               Text(
-                                '${h.category} · ${h.priority} · ${h.rewardVP} VP${h.dailyTarget > 1 ? ' · ${h.dailyTarget}× daily' : ''}${h.reminder?['enabled'] == true ? ' · Reminder on' : ''}',
+                                '${h.category} · ${h.priorityOn(DateTime.now())} · ${h.rewardVP} VP${h.dailyTarget > 1 ? ' · ${h.dailyTarget}× daily' : ''}${h.reminder?['enabled'] == true ? ' · Reminder on' : ''}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(

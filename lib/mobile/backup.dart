@@ -22,7 +22,7 @@ class BackupJournal {
 
   static Map<String, dynamic> validate(Map<String, dynamic> data) {
     if (data['format'] != 'trackverse' ||
-        data['version'] != 1 ||
+        ![1, 2].contains(data['version']) ||
         data['habits'] is! List ||
         data['months'] is! List ||
         (data['habits'] as List).length > 10000) {
@@ -40,6 +40,9 @@ class BackupJournal {
           h.icon < 0 ||
           h.icon >= habitIcons.length ||
           !['high', 'medium', 'low'].contains(h.priority) ||
+          h.priorityHistory.entries.any(
+            (e) => !_day(e.key) || !['high', 'medium', 'low'].contains(e.value),
+          ) ||
           h.rewards.entries.any(
             (e) => !_day(e.key) || ![0, 10, 20, 30].contains(e.value),
           ) ||

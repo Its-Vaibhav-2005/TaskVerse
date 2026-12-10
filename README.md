@@ -4,26 +4,26 @@
 
 TrackVerse is a local-first habit tracker for Windows and Android. The Windows app offers a spreadsheet-style workspace; Android has a native phone interface. Both save habits in SQLite and share optional, private Google Sheets backups.
 
-**Current release: 2.7.0 · Windows x64 MSIX and Android test APK**
+**Current release: 2.10.0 · Windows x64 MSIX and Android test APK**
 
-**TrackVerse is available on [Microsoft Store](https://apps.microsoft.com/detail/9PN3VXSPMRN2). Install through the Store with Smart App Control enabled. The 2.7.0 Store update requires submission and certification; the direct MSI remains unsigned.**
+**TrackVerse is available on [Microsoft Store](https://apps.microsoft.com/detail/9PN3VXSPMRN2). Install through the Store with Smart App Control enabled. The 2.10.0 Store update requires submission and certification; the direct MSI remains unsigned.**
 
-[Get TrackVerse from Microsoft Store](https://apps.microsoft.com/detail/9PN3VXSPMRN2) · [Alternative Windows MSI](https://github.com/Its-Vaibhav-2005/TaskVerse/releases/download/v2.0.0/TrackVerse-Setup-2.0.0-x64.msi) · [Download Android test APK](https://github.com/Its-Vaibhav-2005/TaskVerse/releases/download/v2.7.0/TrackVerse-2.7.0-debug.apk) · [Release notes and checksums](https://github.com/Its-Vaibhav-2005/TaskVerse/releases/tag/v2.7.0) · [Website](https://its-vaibhav-2005.github.io/TaskVerse/) · [Theme showcase](https://its-vaibhav-2005.github.io/TaskVerse/themes.html) · [Changelog](CHANGELOG.md) · [Privacy policy](https://its-vaibhav-2005.github.io/TaskVerse/privacy.html)
+[Get TrackVerse from Microsoft Store](https://apps.microsoft.com/detail/9PN3VXSPMRN2) · [Alternative Windows MSI](https://github.com/Its-Vaibhav-2005/TaskVerse/releases/download/v2.0.0/TrackVerse-Setup-2.0.0-x64.msi) · [Download Android test APK](https://github.com/Its-Vaibhav-2005/TaskVerse/releases/download/v2.10.0/TrackVerse-2.10.0-arm64-v8a-test.apk) · [Release notes and checksums](https://github.com/Its-Vaibhav-2005/TaskVerse/releases/tag/v2.10.0) · [Website](https://its-vaibhav-2005.github.io/TaskVerse/) · [Theme showcase](https://its-vaibhav-2005.github.io/TaskVerse/themes.html) · [Changelog](CHANGELOG.md) · [Privacy policy](https://its-vaibhav-2005.github.io/TaskVerse/privacy.html)
 
-Version 2.7.0 adds streak cards, completion celebrations, priorities, VP rewards and streak repair while retaining all existing features. Both apps display 2.7.0 (Android build 12; Windows Store package 2.7.0.0). The new MSIX requires Store submission and certification before Windows Store users receive it.
+Version 2.10.0 adds dated priority history, cross-platform backup updates and responsive layouts while retaining all existing features. Both apps display 2.10.0 (Android base build 13; Windows Store package 2.10.0.0). The new MSIX requires Store submission and certification before Windows Store users receive it.
 
-## Version 2.7.0 downloads
+## Version 2.10.0 downloads
 
 | Platform | Download | Distribution status |
 | --- | --- | --- |
-| Windows (recommended) | [Microsoft Store](https://apps.microsoft.com/detail/9PN3VXSPMRN2) | Available now; 2.7.0 requires Store submission and certification |
+| Windows (recommended) | [Microsoft Store](https://apps.microsoft.com/detail/9PN3VXSPMRN2) | Available now; 2.10.0 requires Store submission and certification |
 | Previous Windows 2.0.0 (direct installer) | [MSI installer](https://github.com/Its-Vaibhav-2005/TaskVerse/releases/download/v2.0.0/TrackVerse-Setup-2.0.0-x64.msi) | Unsigned; trusted signing pending |
-| Android 7+ | [Test APK](https://github.com/Its-Vaibhav-2005/TaskVerse/releases/download/v2.7.0/TrackVerse-2.7.0-debug.apk) | Debug-signed; production signing pending |
-| Microsoft Store submission | [MSIX package](https://github.com/Its-Vaibhav-2005/TaskVerse/releases/download/v2.7.0/TrackVerse-2.7.0-x64.msix) | Unsigned input for Store certification; not a direct installer |
+| Android 7+ | [Test APK](https://github.com/Its-Vaibhav-2005/TaskVerse/releases/download/v2.10.0/TrackVerse-2.10.0-arm64-v8a-test.apk) | Release-optimized, test-signed; production signing pending |
+| Microsoft Store submission | [MSIX package](https://github.com/Its-Vaibhav-2005/TaskVerse/releases/download/v2.10.0/TrackVerse-2.10.0-x64.msix) | Unsigned input for Store certification; not a direct installer |
 
 **Sync between devices:** use the same Google account, back up a tracker on the first device, then choose **Find my trackers** on the other device. Creating another tracker with the same name creates a separate tracker. Android **Settings → Create tracker** keeps each plan separate.
 
-Validation for 2.7.0 covers cross-platform journal exchange, reconnection, access-token renewal, independent edits and overlapping conflicts. Physical-device upgrades and live two-device acceptance remain pending.
+Validation for 2.10.0 covers cross-platform journal exchange, reconnection, access-token renewal, independent edits and overlapping conflicts. Physical-device upgrades and live two-device acceptance remain pending.
 
 ## Explore
 
@@ -38,6 +38,31 @@ Validation for 2.7.0 covers cross-platform journal exchange, reconnection, acces
 - [Development and packaging](#development-and-packaging)
 
 ## Key features
+
+### New in 2.10.0
+
+All 2.7.0 features remain available, including categories, icons/colors, reminders,
+calendar, charts, themes, Pomodoro, floating always-on-top timer and Google sync.
+
+- Dated priority history: edits take effect tomorrow; earlier rewards remain unchanged.
+- SQLite migration preserves existing habits, check-ins, reward records and streak repairs.
+- Backup format 2 carries priority history, rewards and repairs across Windows and Android.
+  Imports still accept format 1. Update both devices before syncing format 2; older apps
+  reject the newer format instead of silently dropping its fields.
+- Local export/restore and conflicting repair-spend protection remain enabled. Equivalent
+  repair records now compare correctly regardless of their key order on Windows.
+- Android tablet navigation rail, bounded content on larger screens, and the existing
+  touch-friendly phone navigation. Windows sidebar scrolls on short windows.
+- Preview fixtures include separate Windows and Android SQLite databases and a shared
+  JSON backup, isolated from personal data and excluded from application packages.
+- Package size optimizations: maximum Windows package compression, excluded web debug
+  artifacts, Android release resource/code shrinking and separate ARM64, ARMv7 and x64 APKs.
+  ARM64 APK: 20.0 MiB (previous universal debug APK: 160.7 MiB); Windows MSIX: 170.5 MiB (previous: 171.8 MiB).
+
+Version metadata is **2.10.0**, Android build **13**, Windows Store package **2.10.0.0**.
+The GitHub release includes the unsigned Store-submission MSIX and release-optimized, test-signed Android APKs. Android is not published on Google Play.
+Run `flutter test test/release_preview_test.dart` to regenerate SQLite samples and actual
+widget previews in `.local-data/previews-2.10.0/` (sample files there are overwritten).
 
 ### New in 2.7.0
 

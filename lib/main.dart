@@ -712,7 +712,7 @@ class _HomeState extends State<Home> {
       utf8.encode(
         JsonEncoder.withIndent('  ').convert({
           'format': 'trackverse',
-          'version': 1,
+          'version': 2,
           'habits': habits.map((h) => h.toJson()).toList(),
         }),
       ),
@@ -753,7 +753,7 @@ class _HomeState extends State<Home> {
         content = await file.readAsString();
       }
       final data = jsonDecode(content) as Map<String, dynamic>;
-      if (data['format'] != 'trackverse' || data['version'] != 1) {
+      if (data['format'] != 'trackverse' || ![1, 2].contains(data['version'])) {
         throw FormatException();
       }
       final restored = (data['habits'] as List)
@@ -907,209 +907,236 @@ class _HomeState extends State<Home> {
       color: colors.surface,
       border: Border(right: BorderSide(color: line)),
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(25, 33, 20, 38),
-          child: Row(
-            children: [
-              brand(),
-              SizedBox(width: 10),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'TrackVerse',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -.7,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.only(left: 28, bottom: 13),
-          child: Text(
-            'WORKSPACE',
-            style: TextStyle(
-              color: muted,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.6,
-            ),
-          ),
-        ),
-        navItem(0, Icons.space_dashboard_outlined, 'Overview'),
-        navItem(1, Icons.bar_chart_rounded, 'Insights'),
-        SizedBox(height: 32),
-        Padding(
-          padding: EdgeInsets.only(left: 28, bottom: 16),
-          child: Text(
-            'YOUR SPACE',
-            style: TextStyle(
-              color: muted,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.6,
-            ),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 27),
-          child: Row(
-            children: [
-              Icon(Icons.circle, size: 7, color: Color(0xFF57AA90)),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  activeProfile['alias'] as String,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: muted),
-                ),
-              ),
-              Text(
-                '${habits.length}',
-                style: TextStyle(color: muted, fontSize: 11),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: 26),
-        Padding(
-          padding: EdgeInsets.only(left: 28, bottom: 8),
-          child: Text(
-            'WIDGETS',
-            style: TextStyle(
-              color: muted,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.6,
-            ),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 14),
-          child: Material(
-            color: colors.surface,
-            child: ListTile(
-              dense: true,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              leading: Icon(Icons.timer_outlined, color: purple, size: 21),
-              title: Text('Pomodoro', style: TextStyle(fontSize: 13)),
-              subtitle: Text(
-                'Make time for a habit',
-                style: TextStyle(color: muted, fontSize: 10),
-              ),
-              onTap: () async {
-                try {
-                  if (isWindowsDesktop) {
-                    await desktopRequest('openPomodoro');
-                  } else {
-                    message(
-                      'The floating timer is available in the Windows app.',
-                    );
-                  }
-                } catch (_) {
-                  message('Could not open the focus timer.');
-                }
-              },
-            ),
-          ),
-        ),
-        Spacer(),
-        Padding(
-          padding: EdgeInsets.all(18),
-          child: Container(
-            padding: EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: colors.raised,
-              borderRadius: BorderRadius.circular(12),
-            ),
+    child: LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: IntrinsicHeight(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.spa_outlined, color: purple, size: 24),
-                SizedBox(height: 12),
-                Text(
-                  'Small steps.\nExtraordinary you.',
-                  style: TextStyle(fontWeight: FontWeight.w600, height: 1.6),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(25, 33, 20, 38),
+                  child: Row(
+                    children: [
+                      brand(),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'TrackVerse',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -.7,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                SizedBox(height: 7),
-                Text(
-                  'Build a little better, every day.',
-                  style: TextStyle(color: muted, fontSize: 11, height: 1.6),
+                Padding(
+                  padding: EdgeInsets.only(left: 28, bottom: 13),
+                  child: Text(
+                    'WORKSPACE',
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.6,
+                    ),
+                  ),
+                ),
+                navItem(0, Icons.space_dashboard_outlined, 'Overview'),
+                navItem(1, Icons.bar_chart_rounded, 'Insights'),
+                SizedBox(height: 32),
+                Padding(
+                  padding: EdgeInsets.only(left: 28, bottom: 16),
+                  child: Text(
+                    'YOUR SPACE',
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.6,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 27),
+                  child: Row(
+                    children: [
+                      Icon(Icons.circle, size: 7, color: Color(0xFF57AA90)),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          activeProfile['alias'] as String,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: muted),
+                        ),
+                      ),
+                      Text(
+                        '${habits.length}',
+                        style: TextStyle(color: muted, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 26),
+                Padding(
+                  padding: EdgeInsets.only(left: 28, bottom: 8),
+                  child: Text(
+                    'WIDGETS',
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.6,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 14),
+                  child: Material(
+                    color: colors.surface,
+                    child: ListTile(
+                      dense: true,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      leading: Icon(
+                        Icons.timer_outlined,
+                        color: purple,
+                        size: 21,
+                      ),
+                      title: Text('Pomodoro', style: TextStyle(fontSize: 13)),
+                      subtitle: Text(
+                        'Make time for a habit',
+                        style: TextStyle(color: muted, fontSize: 10),
+                      ),
+                      onTap: () async {
+                        try {
+                          if (isWindowsDesktop) {
+                            await desktopRequest('openPomodoro');
+                          } else {
+                            message(
+                              'The floating timer is available in the Windows app.',
+                            );
+                          }
+                        } catch (_) {
+                          message('Could not open the focus timer.');
+                        }
+                      },
+                    ),
+                  ),
+                ),
+                Spacer(),
+                Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Container(
+                    padding: EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: colors.raised,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.spa_outlined, color: purple, size: 24),
+                        SizedBox(height: 12),
+                        Text(
+                          'Small steps.\nExtraordinary you.',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            height: 1.6,
+                          ),
+                        ),
+                        SizedBox(height: 7),
+                        Text(
+                          'Build a little better, every day.',
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 11,
+                            height: 1.6,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                navItem(2, Icons.settings_outlined, 'Settings'),
+                Divider(height: 25),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(25, 0, 20, 25),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 17,
+                        backgroundColor: colors.selected,
+                        child:
+                            cloud['connected'] == true &&
+                                (cloud['identity'] as Map?)?['photo'] != null
+                            ? ClipOval(
+                                child: Image.memory(
+                                  base64Decode(
+                                    cloud['identity']['photo'] as String,
+                                  ),
+                                  width: 34,
+                                  height: 34,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Icon(
+                                    Icons.person_outline,
+                                    color: purple,
+                                    size: 19,
+                                  ),
+                                ),
+                              )
+                            : Icon(
+                                Icons.person_outline,
+                                color: purple,
+                                size: 19,
+                              ),
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              cloud['connected'] == true
+                                  ? ((cloud['identity'] as Map?)?['name']
+                                            as String? ??
+                                        'My workspace')
+                                  : 'My workspace',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                              ),
+                            ),
+                            Text(
+                              cloud['online'] == true ? 'Online' : 'Offline',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: muted, fontSize: 10),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.unfold_more, size: 16, color: muted),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
         ),
-        navItem(2, Icons.settings_outlined, 'Settings'),
-        Divider(height: 25),
-        Padding(
-          padding: EdgeInsets.fromLTRB(25, 0, 20, 25),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 17,
-                backgroundColor: colors.selected,
-                child:
-                    cloud['connected'] == true &&
-                        (cloud['identity'] as Map?)?['photo'] != null
-                    ? ClipOval(
-                        child: Image.memory(
-                          base64Decode(cloud['identity']['photo'] as String),
-                          width: 34,
-                          height: 34,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Icon(
-                            Icons.person_outline,
-                            color: purple,
-                            size: 19,
-                          ),
-                        ),
-                      )
-                    : Icon(Icons.person_outline, color: purple, size: 19),
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      cloud['connected'] == true
-                          ? ((cloud['identity'] as Map?)?['name'] as String? ??
-                                'My workspace')
-                          : 'My workspace',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
-                    Text(
-                      cloud['online'] == true ? 'Online' : 'Offline',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: muted, fontSize: 10),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.unfold_more, size: 16, color: muted),
-            ],
-          ),
-        ),
-      ],
+      ),
     ),
   );
   Widget brand() => Container(
@@ -2479,6 +2506,19 @@ class _HabitDialogState extends State<HabitDialog> {
               weekdays: weekdays,
               checks: {...?widget.existing?.checks},
               priority: priority,
+              priorityHistory: widget.existing == null
+                  ? null
+                  : {
+                      ...widget.existing!.priorityHistory,
+                      if (priority != widget.existing!.priority)
+                        dayKey(
+                          DateTime(
+                            widget.now.year,
+                            widget.now.month,
+                            widget.now.day + 1,
+                          ),
+                        ): priority,
+                    },
               rewards: {...?widget.existing?.rewards},
               repairs: {...?widget.existing?.repairs},
               dailyTarget: int.parse(target.text),

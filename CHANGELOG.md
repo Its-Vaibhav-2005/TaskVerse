@@ -1,3 +1,14 @@
+# 2.10.0 — December 10, 2026
+
+- Preserve all existing features; add dated priority history with next-day priority edits.
+- Migrate SQLite without resetting habits, completions, rewards or repairs.
+- Export backup format 2 across both apps, while importing older format 1 backups.
+- Compare equivalent repair histories independent of key order; conflicting purchases still require an explicit version choice.
+- Add a tablet navigation rail and constrain wide mobile content; scroll the desktop sidebar on short screens.
+- Generate isolated SQLite sample databases and Windows/Android UI previews from the production widgets.
+- Prepare maximum Windows package compression and Android release shrinking, external debug symbols and architecture-specific APK packaging.
+- Bump app version to 2.10.0, Android build 13 and Store package 2.10.0.0. Published distribution: 170.5 MiB unsigned Store-submission MSIX and 20.0 MiB ARM64 release-optimized, test-signed APK (plus ARMv7 and x64). Store certification and physical-device acceptance remain pending.
+
 # 2.7.0 — December 7, 2026
 
 ### New in 2.7.0

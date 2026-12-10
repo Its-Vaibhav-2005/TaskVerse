@@ -309,7 +309,11 @@ void main() {
   );
   test('JavaScript and Dart read each other’s journal snapshots', () async {
     final a = await device('a');
-    await a.saveHabit(habit('Unicode • पढ़ना'));
+    final shared = habit('Unicode • पढ़ना');
+    shared.priorityHistory['2026-12-08'] = 'high';
+    shared.rewards['2026-12-07'] = 20;
+    shared.repairs['2026-12-06'] = '2026-12-07T12:00:00Z';
+    await a.saveHabit(shared);
     final fixture = File('${temp.path}/snapshot.json');
     await fixture.writeAsString(jsonEncode(a.active!.snapshot));
     final script = '''
@@ -329,6 +333,8 @@ void main() {
           .toList(),
     );
     expect(decoded.single.data['habits'][0]['name'], 'Unicode • पढ़ना');
+    expect(decoded.single.data['version'], 2);
+    expect(decoded.single.data['habits'][0], a.active!.snapshot['habits'][0]);
     final dartRows = [
       [journalMagic],
       journalColumns,
@@ -338,11 +344,15 @@ void main() {
     await encoded.writeAsString(jsonEncode(dartRows));
     final check = await Process.run(Platform.isWindows ? 'node.exe' : 'node', [
       '-e',
-      "const j=require('./desktop/sheet-journal.cjs');const rows=JSON.parse(require('node:fs').readFileSync(process.argv[1],'utf8'));console.log(j.readJournal(rows).heads[0].snapshot.habits[0].name)",
+      "const j=require('./desktop/sheet-journal.cjs');const rows=JSON.parse(require('node:fs').readFileSync(process.argv[1],'utf8'));const s=j.readJournal(rows).heads[0].snapshot;const {TrackVerseDatabase}=require('./desktop/database.cjs');const db=new TrackVerseDatabase(':memory:');db.restore(s);console.log(JSON.stringify(db.load()[0]));db.close();",
       encoded.path,
     ]);
     expect(check.exitCode, 0, reason: '${check.stderr}');
     expect(check.stdout, contains('Unicode'));
+    final restored = jsonDecode(check.stdout as String) as Map;
+    expect(restored['priorityHistory'], shared.priorityHistory);
+    expect(restored['rewards'], shared.rewards);
+    expect(restored['repairs'], shared.repairs);
   });
 
   test(

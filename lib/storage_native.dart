@@ -31,11 +31,16 @@ class HabitStorage {
     await directory.create(recursive: true);
     _db = await openDatabase(
       databasePath ?? p.join(directory.path, 'trackverse.sqlite3'),
-      version: 5,
+      version: 6,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 6) {
+          await db.execute(
+            'ALTER TABLE habits ADD COLUMN priorityHistory TEXT',
+          );
+        }
         if (oldVersion < 5) {
           await db.execute(
             "ALTER TABLE habits ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium'",
@@ -64,7 +69,7 @@ class HabitStorage {
       onCreate: (db, version) async {
         await db.execute('CREATE TABLE months (month TEXT PRIMARY KEY)');
         await db.execute(
-          "CREATE TABLE habits (id TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, color INTEGER NOT NULL, icon INTEGER NOT NULL, created TEXT NOT NULL, weekdays TEXT NOT NULL, months TEXT, dailyTarget INTEGER NOT NULL DEFAULT 1, dailyCounts TEXT NOT NULL DEFAULT '{}', reminder TEXT, priority TEXT NOT NULL DEFAULT 'medium', rewards TEXT, repairs TEXT NOT NULL DEFAULT '{}')",
+          "CREATE TABLE habits (id TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, color INTEGER NOT NULL, icon INTEGER NOT NULL, created TEXT NOT NULL, weekdays TEXT NOT NULL, months TEXT, dailyTarget INTEGER NOT NULL DEFAULT 1, dailyCounts TEXT NOT NULL DEFAULT '{}', reminder TEXT, priority TEXT NOT NULL DEFAULT 'medium', rewards TEXT, repairs TEXT NOT NULL DEFAULT '{}', priorityHistory TEXT)",
         );
         await db.execute(
           'CREATE TABLE completions (habit_id TEXT NOT NULL REFERENCES habits(id) ON DELETE CASCADE, day TEXT NOT NULL, PRIMARY KEY(habit_id, day))',
@@ -93,6 +98,9 @@ class HabitStorage {
         .map(
           (r) => Habit.fromJson({
             ...r,
+            'priorityHistory': r['priorityHistory'] == null
+                ? null
+                : jsonDecode(r['priorityHistory'] as String),
             'rewards': r['rewards'] == null
                 ? null
                 : jsonDecode(r['rewards'] as String),
@@ -121,6 +129,7 @@ class HabitStorage {
       final batch = tx.batch();
       for (final h in habits) {
         final row = h.toJson()..remove('checks');
+        row['priorityHistory'] = jsonEncode(row['priorityHistory']);
         row['rewards'] = jsonEncode(row['rewards']);
         row['repairs'] = jsonEncode(row['repairs']);
         row['dailyCounts'] = jsonEncode(row['dailyCounts']);
@@ -157,6 +166,7 @@ class HabitStorage {
       }
       for (final h in habits) {
         final row = h.toJson()..remove('checks');
+        row['priorityHistory'] = jsonEncode(row['priorityHistory']);
         row['rewards'] = jsonEncode(row['rewards']);
         row['repairs'] = jsonEncode(row['repairs']);
         row['dailyCounts'] = jsonEncode(row['dailyCounts']);

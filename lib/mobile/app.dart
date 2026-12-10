@@ -82,6 +82,7 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final p = palette;
+    final tablet = MediaQuery.sizeOf(context).width >= 760;
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
@@ -164,13 +165,53 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
                       ],
                     ),
                   Expanded(
-                    child: IndexedStack(
-                      index: tab,
+                    child: Row(
                       children: [
-                        todayPage(),
-                        progressPage(),
-                        MobileFocus(key: ValueKey(c.active!.id), controller: c),
-                        syncPage(),
+                        if (tablet)
+                          NavigationRail(
+                            selectedIndex: tab,
+                            onDestinationSelected: (i) =>
+                                setState(() => tab = i),
+                            labelType: NavigationRailLabelType.all,
+                            destinations: const [
+                              NavigationRailDestination(
+                                icon: Icon(Icons.wb_sunny_outlined),
+                                label: Text("Today"),
+                              ),
+                              NavigationRailDestination(
+                                icon: Icon(Icons.bar_chart),
+                                label: Text("Progress"),
+                              ),
+                              NavigationRailDestination(
+                                icon: Icon(Icons.timelapse),
+                                label: Text("Focus"),
+                              ),
+                              NavigationRailDestination(
+                                icon: Icon(Icons.cloud_outlined),
+                                label: Text("Sync"),
+                              ),
+                            ],
+                          ),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1100),
+                              child: IndexedStack(
+                                index: tab,
+                                children: [
+                                  todayPage(),
+                                  progressPage(),
+                                  MobileFocus(
+                                    key: ValueKey(c.active!.id),
+                                    controller: c,
+                                  ),
+                                  syncPage(),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -185,32 +226,34 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
               label: const Text('New habit'),
             )
           : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.wb_sunny_outlined),
-            selectedIcon: Icon(Icons.wb_sunny_rounded),
-            label: 'Today',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bar_chart_outlined),
-            selectedIcon: Icon(Icons.bar_chart_rounded),
-            label: 'Progress',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.timelapse_outlined),
-            selectedIcon: Icon(Icons.timelapse_rounded),
-            label: 'Focus',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.cloud_outlined),
-            selectedIcon: Icon(Icons.cloud_rounded),
-            label: 'Sync',
-          ),
-        ],
-      ),
+      bottomNavigationBar: tablet
+          ? null
+          : NavigationBar(
+              selectedIndex: tab,
+              onDestinationSelected: (i) => setState(() => tab = i),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.wb_sunny_outlined),
+                  selectedIcon: Icon(Icons.wb_sunny_rounded),
+                  label: 'Today',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.bar_chart_outlined),
+                  selectedIcon: Icon(Icons.bar_chart_rounded),
+                  label: 'Progress',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.timelapse_outlined),
+                  selectedIcon: Icon(Icons.timelapse_rounded),
+                  label: 'Focus',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.cloud_outlined),
+                  selectedIcon: Icon(Icons.cloud_rounded),
+                  label: 'Sync',
+                ),
+              ],
+            ),
     );
   }
 
@@ -539,7 +582,7 @@ class _MobileAppState extends State<MobileApp> with WidgetsBindingObserver {
                       const SizedBox(height: 6),
                       Text(
                         enabled
-                            ? '${h.category} · ${h.priority} · ${h.rewardVP} VP · ${h.streak(today)} day streak'
+                            ? '${h.category} · ${h.priorityOn(today)} · ${h.rewardVP} VP · ${h.streak(today)} day streak'
                             : '${h.category} · Not scheduled today',
                         style: TextStyle(color: palette.muted, fontSize: 11),
                       ),
@@ -1675,6 +1718,19 @@ class _MobileHabitEditorState extends State<MobileHabitEditor> {
                           ? null
                           : h?.months ?? {monthKey(DateTime.now())},
                       priority: priority,
+                      priorityHistory: h == null
+                          ? null
+                          : {
+                              ...h.priorityHistory,
+                              if (priority != h.priority)
+                                dayKey(
+                                  DateTime(
+                                    DateTime.now().year,
+                                    DateTime.now().month,
+                                    DateTime.now().day + 1,
+                                  ),
+                                ): priority,
+                            },
                       rewards: {...?h?.rewards},
                       repairs: {...?h?.repairs},
                       dailyTarget: target,
